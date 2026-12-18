@@ -1,0 +1,154 @@
+import './style.css';
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+window.setTimeout(() => document.documentElement.classList.add('ready'), reduceMotion ? 0 : 680);
+
+const topbar = document.querySelector<HTMLElement>('.topbar');
+const meter = document.querySelector<HTMLElement>('.scroll-meter span');
+const nav = document.querySelector<HTMLElement>('.nav-pill');
+const menuButton = document.querySelector<HTMLButtonElement>('.menu-toggle');
+const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.nav-link')];
+
+function updateScrollState() {
+  const available = document.documentElement.scrollHeight - window.innerHeight;
+  if (meter) meter.style.width = `${available > 0 ? (window.scrollY / available) * 100 : 0}%`;
+  topbar?.classList.toggle('scrolled', window.scrollY > 26);
+}
+
+window.addEventListener('scroll', updateScrollState, { passive: true });
+updateScrollState();
+
+menuButton?.addEventListener('click', () => {
+  const open = menuButton.getAttribute('aria-expanded') !== 'true';
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  nav?.classList.toggle('open', open);
+});
+
+navLinks.forEach((link) => link.addEventListener('click', () => {
+  nav?.classList.remove('open');
+  menuButton?.setAttribute('aria-expanded', 'false');
+  menuButton?.setAttribute('aria-label', 'Open navigation');
+}));
+
+const sectionObserver = new IntersectionObserver((entries) => {
+  const candidates = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+  if (!candidates.length) return;
+  const id = candidates[0].target.id;
+  navLinks.forEach((link) => {
+    const active = link.hash === `#${id}`;
+    link.classList.toggle('active', active);
+    link.setAttribute('aria-current', active ? 'location' : 'false');
+  });
+}, { rootMargin: '-26% 0px -58% 0px', threshold: [0, 0.1, 0.25, 0.5] });
+
+document.querySelectorAll<HTMLElement>('main section[id]').forEach((section) => sectionObserver.observe(section));
+
+if (!reduceMotion) {
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.14, rootMargin: '0px 0px -32px 0px' });
+  document.querySelectorAll<HTMLElement>('.reveal').forEach((item) => revealObserver.observe(item));
+} else {
+  document.querySelectorAll('.reveal').forEach((item) => item.classList.add('visible'));
+}
+
+// Role carousel: native touch scrolling, pointer drag, arrow keys and direct dots.
+const roleTrack = document.querySelector<HTMLElement>('.role-track');
+const roleCards = [...document.querySelectorAll<HTMLElement>('.role-card')];
+const dots = document.querySelector<HTMLElement>('.carousel-dots');
+const count = document.querySelector<HTMLElement>('.carousel-count');
+let activeRole = 0;
+
+function cardStep() {
+  if (!roleTrack || !roleCards[0]) return 0;
+  const style = getComputedStyle(roleTrack);
+  return roleCards[0].getBoundingClientRect().width + Number.parseFloat(style.gap || '15');
+}
+
+function setRole(index: number, scroll = true) {
+  activeRole = (index + roleCards.length) % roleCards.length;
+  roleCards.forEach((card, i) => {
+    const active = i === activeRole;
+    card.classList.toggle('active', active);
+    card.setAttribute('aria-current', active ? 'true' : 'false');
+  });
+  if (count) count.innerHTML = `${String(activeRole + 1).padStart(2, '0')} <i>/</i> ${String(roleCards.length).padStart(2, '0')}`;
+  dots?.querySelectorAll('button').forEach((dot, i) => {
+    dot.classList.toggle('selected', i === activeRole);
+    dot.setAttribute('aria-pressed', String(i === activeRole));
+  });
+  if (scroll && roleTrack) roleTrack.scrollTo({ left: cardStep() * activeRole, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+
+roleCards.forEach((card, i) => {
+  const dot = document.createElement('button');
+  dot.type = 'button';
+  dot.setAttribute('aria-label', `Show ${card.dataset.role}`);
+  dot.addEventListener('click', () => setRole(i));
+  dots?.append(dot);
+});
+
+document.querySelector('.carousel-arrow.prev')?.addEventListener('click', () => setRole(activeRole - 1));
+document.querySelector('.carousel-arrow.next')?.addEventListener('click', () => setRole(activeRole + 1));
+roleTrack?.addEventListener('keydown', (event: KeyboardEvent) => {
+  if (event.key === 'ArrowRight') { event.preventDefault(); setRole(activeRole + 1); }
+  if (event.key === 'ArrowLeft') { event.preventDefault(); setRole(activeRole - 1); }
+});
+roleTrack?.addEventListener('scroll', () => {
+  if (!roleTrack || roleTrack.classList.contains('dragging')) return;
+  const nearest = Math.round(roleTrack.scrollLeft / Math.max(1, cardStep()));
+  if (nearest !== activeRole) setRole(nearest, false);
+}, { passive: true });
+
+let dragStartX = 0;
+let dragStartScroll = 0;
+let dragging = false;
+roleTrack?.addEventListener('pointerdown', (event: PointerEvent) => {
+  if (event.pointerType === 'touch' || (event.target as HTMLElement).closest('button')) return;
+  dragging = true;
+  dragStartX = event.clientX;
+  dragStartScroll = roleTrack.scrollLeft;
+  roleTrack.classList.add('dragging');
+  roleTrack.setPointerCapture(event.pointerId);
+});
+roleTrack?.addEventListener('pointermove', (event: PointerEvent) => {
+  if (dragging) roleTrack.scrollLeft = dragStartScroll - (event.clientX - dragStartX);
+});
+const finishDrag = () => {
+  if (!dragging) return;
+  dragging = false;
+  roleTrack?.classList.remove('dragging');
+  if (roleTrack) setRole(Math.round(roleTrack.scrollLeft / Math.max(1, cardStep())), false);
+};
+roleTrack?.addEventListener('pointerup', finishDrag);
+roleTrack?.addEventListener('pointercancel', finishDrag);
+
+const splitButton = document.querySelector<HTMLButtonElement>('.recombine');
+const constellation = document.querySelector<HTMLElement>('.constellation');
+splitButton?.addEventListener('click', () => {
+  if (!constellation) return;
+  const merged = constellation.dataset.state === 'merged';
+  constellation.dataset.state = merged ? 'spread' : 'merged';
+  splitButton.setAttribute('aria-pressed', String(!merged));
+  const label = splitButton.firstChild;
+  if (label?.nodeType === Node.TEXT_NODE) label.textContent = merged ? 'Bring it back together ' : 'Let the interests unfold ';
+});
+
+document.querySelectorAll<HTMLDetailsElement>('.faq-list details').forEach((detail) => {
+  detail.addEventListener('toggle', () => {
+    if (!detail.open) return;
+    document.querySelectorAll<HTMLDetailsElement>('.faq-list details').forEach((other) => {
+      if (other !== detail) other.open = false;
+    });
+  });
+});
+
+
+void import('./jelly.ts').then(({ createJellyWorld }) => createJellyWorld(reduceMotion));
