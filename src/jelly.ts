@@ -958,7 +958,11 @@ export function createJellyWorld(reduceMotion: boolean) {
     if (performance.now() < suppressClickUntil) return;
     impulse();
     dismissedKey = '';
-    setBubble(currentStop);
+    // Replay the explanation for whatever is currently in focus.
+    if (lastStop === 'projects' && lastProjectCard) setBubble(projectStop(lastProjectCard));
+    else if (lastStop === 'journey' && lastMilestone) setBubble(milestoneStop(lastMilestone));
+    else if (lastStop === 'explore' && lastRoleCard) setBubble(roleStop(lastRoleCard));
+    else setBubble(currentStop);
   }
 
   function onGuidePointerDown(event: PointerEvent) {
