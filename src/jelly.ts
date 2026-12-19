@@ -383,6 +383,10 @@ export function createJellyWorld(reduceMotion: boolean) {
   let lastStop = '';
   let lastProjectCard: HTMLElement | null = null;
   const shownProjects = new Set<HTMLElement>();
+  let lastMilestone: HTMLElement | null = null;
+  const shownMilestones = new Set<HTMLElement>();
+  let lastRoleCard: HTMLElement | null = null;
+  const shownRoles = new Set<HTMLElement>();
   let lastExpression = '';
   let lastActivityAt = performance.now();
   let checkedHero = false;
@@ -832,6 +836,27 @@ export function createJellyWorld(reduceMotion: boolean) {
     };
   }
 
+  function milestoneStop(item: HTMLElement): GuideStop {
+    const clean = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const date = clean(item.querySelector('.timeline-date'));
+    const title = clean(item.querySelector('h3')) || 'A milestone';
+    const desc = clean(item.querySelector('.timeline-card p'));
+    const full = `${date ? `${date} — ` : ''}${title} ${desc}`.trim();
+    const text = full.length > 270 ? `${full.slice(0, 267)}…` : full;
+    const link = item.querySelector<HTMLAnchorElement>('.timeline-link');
+    return { id: 'journey', text, link: link?.href ?? '#faq', linkText: link ? clean(link) : 'Keep going ↘' };
+  }
+
+  function roleStop(card: HTMLElement): GuideStop {
+    const clean = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const title = card.dataset.role || clean(card.querySelector('h3')) || 'An interest';
+    const desc = clean(card.querySelector('p'));
+    const word = clean(card.querySelector('.role-word'));
+    const full = `${title} — ${desc}${word ? ` ${word}.` : ''}`;
+    const text = full.length > 270 ? `${full.slice(0, 267)}…` : full;
+    return { id: 'explore', text, link: '#many-hats', linkText: 'See how they connect ↘' };
+  }
+
   function setTargetForVisibleSection() {
     const section = visibleSection();
     if (!section) return null;
@@ -876,6 +901,43 @@ export function createJellyWorld(reduceMotion: boolean) {
       }
     } else if (lastProjectCard) {
       lastProjectCard = null;
+    }
+    // Journey: introduce each milestone as it reaches the focus band.
+    if (section.id === 'journey') {
+      const focusY = viewport.y * 0.43;
+      const item = [...section.querySelectorAll<HTMLElement>('.timeline-item')].sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return Math.abs(ra.top + ra.height / 2 - focusY) - Math.abs(rb.top + rb.height / 2 - focusY);
+      })[0] ?? null;
+      if (item && item !== lastMilestone) {
+        const firstMilestone = !shownMilestones.has(item);
+        lastMilestone = item;
+        if (firstMilestone) {
+          shownMilestones.add(item);
+          setExpression('thinking');
+          squashVelocity += -6 * motionScale;
+          setBubble(milestoneStop(item), reduceMotion ? 0 : 350);
+        }
+      }
+    } else if (lastMilestone) {
+      lastMilestone = null;
+    }
+    // Explore: introduce each interest card the first time it becomes active.
+    if (section.id === 'explore') {
+      const card = section.querySelector<HTMLElement>('.role-card.active');
+      if (card && card !== lastRoleCard) {
+        const firstRole = !shownRoles.has(card);
+        lastRoleCard = card;
+        if (firstRole) {
+          shownRoles.add(card);
+          setExpression('curious');
+          squashVelocity += -6 * motionScale;
+          setBubble(roleStop(card), reduceMotion ? 0 : 350);
+        }
+      }
+    } else if (lastRoleCard) {
+      lastRoleCard = null;
     }
     const target = sectionTarget(section);
     targetX = target.x;
