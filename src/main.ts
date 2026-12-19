@@ -9,6 +9,37 @@ const meter = document.querySelector<HTMLElement>('.scroll-meter span');
 const nav = document.querySelector<HTMLElement>('.nav-pill');
 const menuButton = document.querySelector<HTMLButtonElement>('.menu-toggle');
 const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('.nav-link')];
+const spatialSections = [...document.querySelectorAll<HTMLElement>('main section[id]')];
+let spatialFrame = 0;
+let lastSpatialTime = performance.now();
+let lastSpatialY = window.scrollY;
+let scrollMomentum = 0;
+
+function updateSpatialLayers(now: number) {
+  spatialFrame = 0;
+  const dt = Math.max(0.016, Math.min((now - lastSpatialTime) / 1000, 0.1));
+  const rawVelocity = (window.scrollY - lastSpatialY) / dt;
+  const targetMomentum = Math.max(-1, Math.min(1, rawVelocity / 1400));
+  scrollMomentum += (targetMomentum - scrollMomentum) * (1 - Math.exp(-dt * 8));
+  document.documentElement.style.setProperty('--scroll-energy', Math.abs(scrollMomentum).toFixed(3));
+  spatialSections.forEach((section) => {
+    const rect = section.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, (window.innerHeight - rect.top) / (window.innerHeight + rect.height)));
+    const depth = (0.5 - progress) * 24;
+    section.style.setProperty('--section-progress', progress.toFixed(3));
+    section.style.setProperty('--section-depth-bg', `${depth.toFixed(2)}px`);
+    section.style.setProperty('--section-depth-mid', `${(depth * 0.58).toFixed(2)}px`);
+    section.style.setProperty('--section-depth-front', `${(-depth * 0.34).toFixed(2)}px`);
+    if (section.id === 'journey') section.style.setProperty('--timeline-fill', `${(progress * 100).toFixed(1)}%`);
+  });
+  lastSpatialY = window.scrollY;
+  lastSpatialTime = now;
+  if (Math.abs(scrollMomentum) > 0.008 || Math.abs(targetMomentum) > 0.008) spatialFrame = window.requestAnimationFrame(updateSpatialLayers);
+}
+
+function scheduleSpatialUpdate() {
+  if (!spatialFrame) spatialFrame = window.requestAnimationFrame(updateSpatialLayers);
+}
 
 function updateScrollState() {
   const available = document.documentElement.scrollHeight - window.innerHeight;
@@ -16,8 +47,9 @@ function updateScrollState() {
   topbar?.classList.toggle('scrolled', window.scrollY > 26);
 }
 
-window.addEventListener('scroll', updateScrollState, { passive: true });
+window.addEventListener('scroll', () => { updateScrollState(); scheduleSpatialUpdate(); }, { passive: true });
 updateScrollState();
+scheduleSpatialUpdate();
 
 menuButton?.addEventListener('click', () => {
   const open = menuButton.getAttribute('aria-expanded') !== 'true';
@@ -43,7 +75,15 @@ const sectionObserver = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: '-26% 0px -58% 0px', threshold: [0, 0.1, 0.25, 0.5] });
 
-document.querySelectorAll<HTMLElement>('main section[id]').forEach((section) => sectionObserver.observe(section));
+spatialSections.forEach((section) => sectionObserver.observe(section));
+
+// One project in focus at a time as the visitor scrolls through the workshop.
+const projectCards = [...document.querySelectorAll<HTMLElement>('#projects .project')];
+const projectObserver = new IntersectionObserver((entries) => {
+  const active = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]?.target;
+  projectCards.forEach((card) => card.classList.toggle('project-active', card === active));
+}, { rootMargin: '-28% 0px -42% 0px', threshold: [0, 0.1, 0.3, 0.6] });
+projectCards.forEach((card) => projectObserver.observe(card));
 
 if (!reduceMotion) {
   const revealObserver = new IntersectionObserver((entries) => {
@@ -148,6 +188,26 @@ document.querySelectorAll<HTMLDetailsElement>('.faq-list details').forEach((deta
       if (other !== detail) other.open = false;
     });
   });
+});
+
+// Tactile depth on the project previews: subtle enough to leave the layout still.
+document.querySelectorAll<HTMLElement>('.project').forEach((card) => {
+  card.addEventListener('pointermove', (event: PointerEvent) => {
+    if (reduceMotion || event.pointerType === 'touch') return;
+    const rect = card.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+    card.style.setProperty('--project-tilt-x', `${-y * 4.5}deg`);
+    card.style.setProperty('--project-tilt-y', `${x * 6}deg`);
+    card.style.setProperty('--project-shift-x', `${-x * 4}px`);
+    card.style.setProperty('--project-shift-y', `${-y * 4}px`);
+  }, { passive: true });
+  card.addEventListener('pointerleave', () => {
+    card.style.setProperty('--project-tilt-x', '0deg');
+    card.style.setProperty('--project-tilt-y', '0deg');
+    card.style.setProperty('--project-shift-x', '0px');
+    card.style.setProperty('--project-shift-y', '0px');
+  }, { passive: true });
 });
 
 
