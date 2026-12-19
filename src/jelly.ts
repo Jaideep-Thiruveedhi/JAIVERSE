@@ -4,6 +4,7 @@ import type { WebGLRenderer } from 'three';
 
 type GuideStop = {
   id: string;
+  key?: string;
   text: string;
   link: string;
   linkText: string;
@@ -323,7 +324,11 @@ export function createJellyWorld(reduceMotion: boolean) {
   let bubbleTimer = 0;
   let expressionTimer = 0;
   let lastIdleBubbleAt = 0;
-  const shownStops = new Set<string>();
+  // Narration engine state: last-shown timestamp per narration key.
+  // A message may re-narrate (e.g. scrolling back up) after the cooldown,
+  // which prevents duplicates during minor scroll jitter.
+  const narrationCooldownMs = 20000;
+  const lastShownByKey = new Map<string, number>();
   let bubbleVisible = false;
   let currentStop: GuideStop = stops.home;
   let dismissedKey = '';
@@ -360,14 +365,34 @@ export function createJellyWorld(reduceMotion: boolean) {
       bubble.hidden = false;
       bubble.classList.add('visible');
       bubbleVisible = true;
+      // Display duration adapts to message length (~340ms per word).
+      const words = stop.text.split(/\s+/).filter(Boolean).length;
+      const holdMs = reduceMotion
+        ? clamp(words * 340, 6000, 12000)
+        : clamp(words * 340, 3200, 9500);
       bubbleTimer = window.setTimeout(() => {
         bubble.classList.remove('visible');
         bubbleVisible = false;
         window.setTimeout(() => { bubble.hidden = true; }, reduceMotion ? 0 : 220);
-      }, reduceMotion ? 7000 : 4300);
+      }, holdMs);
     };
     if (delay > 0) bubbleTimer = window.setTimeout(reveal, delay);
     else reveal();
+  };
+
+  // Central narration trigger: dedupes by key, enforces the cooldown,
+  // cancels outdated messages, and never overlaps two messages.
+  const narrate = (stop: GuideStop, delay = 0) => {
+    const key = stop.key ?? stop.id;
+    currentStop = stop;
+    if (dismissedKey === stopKey(stop)) return;
+    const lastShownAt = lastShownByKey.get(key);
+    if (lastShownAt !== undefined && performance.now() - lastShownAt < narrationCooldownMs) {
+      hideBubble();
+      return;
+    }
+    lastShownByKey.set(key, performance.now());
+    setBubble(stop, delay);
   };
 
   let canvas: HTMLCanvasElement | undefined;
@@ -382,11 +407,8 @@ export function createJellyWorld(reduceMotion: boolean) {
   let lastFrame = 0;
   let lastStop = '';
   let lastProjectCard: HTMLElement | null = null;
-  const shownProjects = new Set<HTMLElement>();
   let lastMilestone: HTMLElement | null = null;
-  const shownMilestones = new Set<HTMLElement>();
   let lastRoleCard: HTMLElement | null = null;
-  const shownRoles = new Set<HTMLElement>();
   let lastExpression = '';
   let lastActivityAt = performance.now();
   let checkedHero = false;
@@ -830,6 +852,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     const link = card.querySelector<HTMLAnchorElement>('.project-link');
     return {
       id: 'projects',
+      key: `project:${title}`,
       text,
       link: link?.href ?? '#projects',
       linkText: link ? clean(link) : 'Keep exploring ↘',
@@ -844,7 +867,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     const full = `${date ? `${date} — ` : ''}${title} ${desc}`.trim();
     const text = full.length > 270 ? `${full.slice(0, 267)}…` : full;
     const link = item.querySelector<HTMLAnchorElement>('.timeline-link');
-    return { id: 'journey', text, link: link?.href ?? '#faq', linkText: link ? clean(link) : 'Keep going ↘' };
+    return { id: 'journey', key: `milestone:${title}`, text, link: link?.href ?? '#faq', linkText: link ? clean(link) : 'Keep going ↘' };
   }
 
   function roleStop(card: HTMLElement): GuideStop {
@@ -854,7 +877,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     const word = clean(card.querySelector('.role-word'));
     const full = `${title} — ${desc}${word ? ` ${word}.` : ''}`;
     const text = full.length > 270 ? `${full.slice(0, 267)}…` : full;
-    return { id: 'explore', text, link: '#many-hats', linkText: 'See how they connect ↘' };
+    return { id: 'explore', key: `role:${title}`, text, link: '#many-hats', linkText: 'See how they connect ↘' };
   }
 
   function setTargetForVisibleSection() {
@@ -862,42 +885,40 @@ export function createJellyWorld(reduceMotion: boolean) {
     if (!section) return null;
     const stop = stops[section.id] ?? stops.home;
     if (section.id !== lastStop) {
-      const firstVisit = !shownStops.has(section.id);
+      const returning = lastStop !== '';
       lastStop = section.id;
       setExpression(section.id === 'about' || section.id === 'explore' || section.id === 'faq' || section.id === 'many-hats' || section.id === 'projects' ? 'curious' : section.id === 'journey' ? 'thinking' : 'happy');
-      if (shownStops.size > 0) {
+      if (returning) {
         squashVelocity += -8 * motionScale;
         jumpVelocity += 90 * motionScale;
       }
       hitTarget.setAttribute('aria-label', `BUBB in ${section.id === 'home' ? 'the introduction' : section.id.replace('-', ' ')}. Click or tap for a hint.`);
-      if (firstVisit) {
-        shownStops.add(section.id);
-        setBubble(stop, reduceMotion ? 0 : 420);
-      } else {
-        window.clearTimeout(bubbleTimer);
-        bubble.classList.remove('visible');
-        bubbleVisible = false;
-        bubble.hidden = true;
-      }
+      narrate(stop, reduceMotion ? 0 : 420);
     }
     // One project at a time: narrate each card the first time it becomes active.
     // Selection uses the same mid-viewport band as the active-card highlight.
     if (section.id === 'projects') {
       const focusY = viewport.y * 0.43;
-      const card = [...section.querySelectorAll<HTMLElement>('.project')].sort((a, b) => {
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        return Math.abs(ra.top + ra.height / 2 - focusY) - Math.abs(rb.top + rb.height / 2 - focusY);
-      })[0] ?? null;
+      const projectCards = [...section.querySelectorAll<HTMLElement>('.project')];
+      // Stuck cards share the same rect; the last one containing the focus
+      // line is the topmost (painted last), so prefer it over center distance.
+      let card: HTMLElement | null = null;
+      for (const candidate of projectCards) {
+        const r = candidate.getBoundingClientRect();
+        if (r.top <= focusY && r.bottom >= focusY) card = candidate;
+      }
+      if (!card) {
+        card = projectCards.sort((a, b) => {
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          return Math.abs(ra.top + ra.height / 2 - focusY) - Math.abs(rb.top + rb.height / 2 - focusY);
+        })[0] ?? null;
+      }
       if (card && card !== lastProjectCard) {
-        const firstProject = !shownProjects.has(card);
         lastProjectCard = card;
-        if (firstProject) {
-          shownProjects.add(card);
-          setExpression('curious');
-          squashVelocity += -6 * motionScale;
-          setBubble(projectStop(card), reduceMotion ? 0 : 350);
-        }
+        setExpression('curious');
+        squashVelocity += -6 * motionScale;
+        narrate(projectStop(card), reduceMotion ? 0 : 350);
       }
     } else if (lastProjectCard) {
       lastProjectCard = null;
@@ -911,14 +932,10 @@ export function createJellyWorld(reduceMotion: boolean) {
         return Math.abs(ra.top + ra.height / 2 - focusY) - Math.abs(rb.top + rb.height / 2 - focusY);
       })[0] ?? null;
       if (item && item !== lastMilestone) {
-        const firstMilestone = !shownMilestones.has(item);
         lastMilestone = item;
-        if (firstMilestone) {
-          shownMilestones.add(item);
-          setExpression('thinking');
-          squashVelocity += -6 * motionScale;
-          setBubble(milestoneStop(item), reduceMotion ? 0 : 350);
-        }
+        setExpression('thinking');
+        squashVelocity += -6 * motionScale;
+        narrate(milestoneStop(item), reduceMotion ? 0 : 350);
       }
     } else if (lastMilestone) {
       lastMilestone = null;
@@ -927,14 +944,10 @@ export function createJellyWorld(reduceMotion: boolean) {
     if (section.id === 'explore') {
       const card = section.querySelector<HTMLElement>('.role-card.active');
       if (card && card !== lastRoleCard) {
-        const firstRole = !shownRoles.has(card);
         lastRoleCard = card;
-        if (firstRole) {
-          shownRoles.add(card);
-          setExpression('curious');
-          squashVelocity += -6 * motionScale;
-          setBubble(roleStop(card), reduceMotion ? 0 : 350);
-        }
+        setExpression('curious');
+        squashVelocity += -6 * motionScale;
+        narrate(roleStop(card), reduceMotion ? 0 : 350);
       }
     } else if (lastRoleCard) {
       lastRoleCard = null;
