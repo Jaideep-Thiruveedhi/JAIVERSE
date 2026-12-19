@@ -330,6 +330,7 @@ export function createJellyWorld(reduceMotion: boolean) {
   const narrationCooldownMs = 20000;
   const lastShownByKey = new Map<string, number>();
   let bubbleVisible = false;
+  let bubbleManual = false;
   let currentStop: GuideStop = stops.home;
   let dismissedKey = '';
   const stopKey = (stop: GuideStop) => `${stop.id}|${stop.text}`;
@@ -337,6 +338,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     window.clearTimeout(bubbleTimer);
     bubble.classList.remove('visible');
     bubbleVisible = false;
+    bubbleManual = false;
     bubble.hidden = true;
   };
   dismissButton.addEventListener('click', (event) => {
@@ -344,15 +346,22 @@ export function createJellyWorld(reduceMotion: boolean) {
     dismissedKey = stopKey(currentStop);
     hideBubble();
   });
-  const setBubble = (stop: GuideStop, delay = 0) => {
+  const setBubble = (stop: GuideStop, delay = 0, manual = false) => {
     currentStop = stop;
     if (dismissedKey === stopKey(stop)) return;
     window.clearTimeout(bubbleTimer);
     bubble.classList.remove('visible');
     bubbleVisible = false;
+    bubbleManual = manual;
     bubble.hidden = true;
     const reveal = () => {
-      message.textContent = stop.text;
+      const sentenceEnd = [...stop.text.matchAll(/[.!?](?=\s|$)/g)]
+        .map((match) => (match.index ?? 0) + 1)
+        .find((end) => end >= 20 && end < 108);
+      const mobileText = sentenceEnd !== undefined
+        ? stop.text.slice(0, sentenceEnd)
+        : `${stop.text.slice(0, 102).replace(/\s+\S*$/, '')}…`;
+      message.textContent = viewport.x < 760 ? mobileText : stop.text;
       nextLink.href = stop.link;
       nextLink.textContent = stop.linkText;
       if (stop.link.startsWith('https://')) {
@@ -373,6 +382,7 @@ export function createJellyWorld(reduceMotion: boolean) {
       bubbleTimer = window.setTimeout(() => {
         bubble.classList.remove('visible');
         bubbleVisible = false;
+        bubbleManual = false;
         window.setTimeout(() => { bubble.hidden = true; }, reduceMotion ? 0 : 220);
       }, holdMs);
     };
@@ -754,7 +764,15 @@ export function createJellyWorld(reduceMotion: boolean) {
         break;
       }
       case 'faq': element = document.querySelector<HTMLElement>('.faq-jelly'); break;
-      case 'contact': element = document.querySelector<HTMLElement>('.contact-jelly-one'); break;
+      case 'contact': {
+        if (viewport.x < 760) {
+          const rect = section.getBoundingClientRect();
+          custom = { x: 42, y: clamp(rect.bottom - 240, 70, viewport.y - 60), radius: 26 };
+        } else {
+          element = document.querySelector<HTMLElement>('.contact-jelly-one');
+        }
+        break;
+      }
       default: element = section.querySelector<HTMLElement>('[data-jelly]'); break;
     }
     if (custom) {
@@ -796,11 +814,16 @@ export function createJellyWorld(reduceMotion: boolean) {
   function positionBubble(x: number, y: number, radius: number) {
     if (!bubbleVisible) return;
     const compact = viewport.x < 760;
-    const width = Math.min(compact ? 156 : 204, viewport.x - 20);
+    const width = Math.min(compact ? 184 : 204, viewport.x - 20);
     const height = bubble.offsetHeight || 76;
     const aboveGap = compact ? 48 : 10;
     const sideGap = compact ? 8 : 13;
     bubble.style.width = `${width}px`;
+    if (compact && bubbleManual && currentStop.id === 'home') {
+      bubble.style.left = `${Math.max(10, (viewport.x - width) / 2)}px`;
+      bubble.style.top = `${clamp(viewport.y - height - 56, 12, viewport.y - height - 12)}px`;
+      return;
+    }
     const options = [
       { left: x + radius + sideGap, top: y - height * 0.55 },
       { left: x - radius - width - sideGap, top: y - height * 0.55 },
@@ -812,10 +835,9 @@ export function createJellyWorld(reduceMotion: boolean) {
       left: clamp(point.left, 10, Math.max(10, viewport.x - width - 10)),
       top: clamp(point.top, 12, Math.max(12, viewport.y - height - 12)),
     }));
-    const section = visibleSection();
     const blockers = [
-      ...(section ? [...section.querySelectorAll<HTMLElement>('h1,h2,h3,p,a,button,summary,.section-kicker,.section-side-label,.overline,.timeline-card,.project,.learning-strip,.strip-label,.strip-tags,.strip-note,.contact-lede,.faq-caption,.hero-caption,.hero-side-note,.constellation-caption')] : []),
-      ...document.querySelectorAll<HTMLElement>('.topbar,.menu-toggle'),
+      ...document.querySelectorAll<HTMLElement>('main h1,main h2,main h3,main p,main a,main button,main summary,.section-kicker,.section-side-label,.overline,.timeline-card,.project,.learning-strip,.strip-label,.strip-tags,.strip-note,.contact-lede,.faq-caption,.hero-caption,.hero-side-note,.constellation-caption'),
+      ...document.querySelectorAll<HTMLElement>('.topbar,.menu-toggle,.site-footer,.scroll-cue,.hero-bottom'),
     ];
     const scores = options.map((point) => {
       const box = { left: point.left, right: point.left + width, top: point.top, bottom: point.top + height };
@@ -838,6 +860,10 @@ export function createJellyWorld(reduceMotion: boolean) {
       return blockerScore + characterOverlap * 2;
     });
     const best = scores.indexOf(Math.min(...scores));
+    if (compact && scores[best] > 0 && !bubbleManual) {
+      hideBubble();
+      return;
+    }
     bubble.style.left = `${options[best].left}px`;
     bubble.style.top = `${options[best].top}px`;
   }
@@ -972,10 +998,10 @@ export function createJellyWorld(reduceMotion: boolean) {
     impulse();
     dismissedKey = '';
     // Replay the explanation for whatever is currently in focus.
-    if (lastStop === 'projects' && lastProjectCard) setBubble(projectStop(lastProjectCard));
-    else if (lastStop === 'journey' && lastMilestone) setBubble(milestoneStop(lastMilestone));
-    else if (lastStop === 'explore' && lastRoleCard) setBubble(roleStop(lastRoleCard));
-    else setBubble(currentStop);
+    if (lastStop === 'projects' && lastProjectCard) setBubble(projectStop(lastProjectCard), 0, true);
+    else if (lastStop === 'journey' && lastMilestone) setBubble(milestoneStop(lastMilestone), 0, true);
+    else if (lastStop === 'explore' && lastRoleCard) setBubble(roleStop(lastRoleCard), 0, true);
+    else setBubble(currentStop, 0, true);
   }
 
   function onGuidePointerDown(event: PointerEvent) {

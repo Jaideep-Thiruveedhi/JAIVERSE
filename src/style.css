@@ -177,6 +177,9 @@
   .nav-link{min-height:44px;display:flex;align-items:center;justify-content:center}
   .nav-pill{max-height:calc(100svh - 128px);overflow-y:auto}
   .carousel-dots button{min-width:44px;min-height:44px}
+  .text-link,.project-link,.timeline-link,.github-link,.footer-brand,.back-top,.jelly-guide-next{min-height:44px;display:inline-flex;align-items:center}
+  .timeline-places{flex-wrap:wrap;align-items:center}
+  .timeline-places a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}
   .topbar{margin-top:env(safe-area-inset-top)}
   .site-footer{padding-bottom:max(18px,env(safe-area-inset-bottom))}
   .jelly-guide-bubble{margin-bottom:env(safe-area-inset-bottom)}
