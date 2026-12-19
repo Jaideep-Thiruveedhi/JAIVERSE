@@ -58,6 +58,25 @@ menuButton?.addEventListener('click', () => {
   nav?.classList.toggle('open', open);
 });
 
+function closeMenu(returnFocus = false) {
+  if (menuButton?.getAttribute('aria-expanded') !== 'true') return;
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.setAttribute('aria-label', 'Open navigation');
+  nav?.classList.remove('open');
+  if (returnFocus) menuButton.focus();
+}
+
+document.addEventListener('click', (event) => {
+  if (!nav?.classList.contains('open')) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target && (target.closest('.topbar') || target.closest('.nav-pill'))) return;
+  closeMenu();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMenu(true);
+});
+
 navLinks.forEach((link) => link.addEventListener('click', () => {
   nav?.classList.remove('open');
   menuButton?.setAttribute('aria-expanded', 'false');

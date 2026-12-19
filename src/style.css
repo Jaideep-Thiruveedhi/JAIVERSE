@@ -167,3 +167,17 @@
 .mv-record{display:flex;flex-direction:column;gap:2px;background:#f6f0fd;border:1px solid #eadffc;border-radius:7px;padding:8px 10px;margin-bottom:8px}
 .mv-record b{font-size:11px;color:#4a3566}
 .mv-record span{font-size:8px;letter-spacing:.06em;color:#8a739e}
+/* Responsive polish: touch targets, safe areas, focus visibility. */
+.menu-toggle:focus-visible,.carousel-dots button:focus-visible,.jelly-guide-dismiss:focus-visible{outline:3px solid #a855f7;outline-offset:2px}
+.jelly-guide-dismiss{width:44px;height:44px;top:-10px;right:-10px}
+.jelly-guide-bubble{padding-right:40px}
+@media(max-width:760px){
+  .menu-toggle{width:44px;height:44px}
+  .brand{min-height:44px;display:flex;align-items:center}
+  .nav-link{min-height:44px;display:flex;align-items:center;justify-content:center}
+  .nav-pill{max-height:calc(100svh - 128px);overflow-y:auto}
+  .carousel-dots button{min-width:44px;min-height:44px}
+  .topbar{margin-top:env(safe-area-inset-top)}
+  .site-footer{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  .jelly-guide-bubble{margin-bottom:env(safe-area-inset-bottom)}
+}
