@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+  <title id="title">New ChitWise Pro logo concept</title>
+  <desc id="desc">A modern ChitWise Pro mark combining a pooled coin, ledger lines and an upward auction bid.</desc>
+  <rect width="760" height="360" rx="62" fill="#f8f1f5"/>
+  <circle cx="180" cy="180" r="112" fill="#3f2a61"/>
+  <circle cx="180" cy="180" r="82" fill="none" stroke="#efb7d3" stroke-width="8"/>
+  <path d="M211 126c-13-12-32-18-50-18-39 0-67 27-67 67s28 67 67 67c19 0 37-6 50-18" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+  <path d="M205 244h84M205 263h58" stroke="#efb7d3" stroke-width="8" stroke-linecap="round"/>
+  <path d="M239 215 289 165 318 194" fill="none" stroke="#f0c15a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="289" cy="165" r="10" fill="#f0c15a"/>
+  <path d="M337 82v196" stroke="#e8d4df" stroke-width="3"/>
+  <text x="397" y="161" fill="#3f2a61" font-family="Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="4">CHITWISE</text>
+  <text x="401" y="211" fill="#a15b83" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="7">PRO</text>
+  <path d="M401 238h215" stroke="#f0c15a" stroke-width="7" stroke-linecap="round"/>
+  <text x="401" y="275" fill="#806681" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="3">AUCTION · LEDGER · LEARN</text>
+</svg>

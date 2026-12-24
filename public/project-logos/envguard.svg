@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+  <title id="title">EnvGuard rectangular config graph logo</title>
+  <desc id="desc">A horizontal EnvGuard logo with a shield, configuration brackets and connected nodes.</desc>
+  <rect width="760" height="360" rx="62" fill="#eef7f0"/>
+  <g transform="translate(77 35) scale(.55)">
+    <path d="M142 119h228v177c0 71-42 111-114 150-72-39-114-79-114-150z" fill="#d5f0dc" stroke="#1a554a" stroke-width="10"/>
+    <path d="M181 185h-34v91h34M331 185h34v91h-34" fill="none" stroke="#1a554a" stroke-width="11" stroke-linecap="round"/>
+    <path d="M207 232h98M207 267h98" stroke="#4da36c" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="226" cy="232" r="7" fill="#f0b84f"/><circle cx="279" cy="267" r="7" fill="#f0b84f"/>
+  </g>
+  <path d="M389 82v196" stroke="#c3dfca" stroke-width="3"/>
+  <text x="449" y="165" fill="#1a554a" font-family="Arial,sans-serif" font-size="42" font-weight="700" letter-spacing="2.5">EnvGuard</text>
+  <path d="M453 192h214" stroke="#4da36c" stroke-width="7" stroke-linecap="round"/>
+  <text x="453" y="232" fill="#668b73" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="3">CONFIGURATION GRAPH</text>
+</svg>

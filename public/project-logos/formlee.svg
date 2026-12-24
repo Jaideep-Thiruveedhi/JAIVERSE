@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+  <title id="title">Formlee rectangular logo concept</title>
+  <desc id="desc">A horizontal Formlee logo lockup with a checked application form and cursor.</desc>
+  <rect width="760" height="360" rx="62" fill="#eef3ff"/>
+  <g transform="translate(40 34) scale(.55)">
+    <path d="M145 73h174l65 65v202a29 29 0 0 1-29 29H145a29 29 0 0 1-29-29V102a29 29 0 0 1 29-29z" fill="#fff" stroke="#355dc2" stroke-width="11"/>
+    <path d="M319 75v64h65" fill="#d7e4ff" stroke="#355dc2" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M175 190h119M175 244h144M175 298h94" stroke="#355dc2" stroke-width="12" stroke-linecap="round"/>
+    <path d="M151 190h11M151 244h11M151 298h11" stroke="#ff8355" stroke-width="12" stroke-linecap="round"/>
+    <path d="m326 334 62 24-29 10-12 29z" fill="#ff8355" stroke="#1d397c" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+  <path d="M354 82v196" stroke="#c8d5f3" stroke-width="3"/>
+  <text x="414" y="165" fill="#1d397c" font-family="Arial,sans-serif" font-size="55" font-weight="700" letter-spacing="6">FORMLEE</text>
+  <path d="M418 192h212" stroke="#ff8355" stroke-width="7" stroke-linecap="round"/>
+  <text x="418" y="232" fill="#6176ad" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="3">APPLICATION WORKFLOW</text>
+</svg>

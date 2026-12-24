@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+  <title id="title">MediVault rectangular vault logo</title>
+  <desc id="desc">A secure vault dial and medical cross beside the MediVault wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102c3e"/>
+      <stop offset="1" stop-color="#1d5362"/>
+    </linearGradient>
+    <linearGradient id="dial" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#244e62"/>
+      <stop offset="1" stop-color="#153746"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="360" rx="62" fill="url(#bg)"/>
+  <circle cx="196" cy="180" r="107" fill="#0d2635" opacity=".3"/>
+  <circle cx="196" cy="180" r="91" fill="url(#dial)" stroke="#8fe0d2" stroke-width="5"/>
+  <circle cx="196" cy="180" r="55" fill="#0b2432" stroke="#d8fff6" stroke-width="4"/>
+  <circle cx="196" cy="180" r="13" fill="#8fe0d2"/>
+  <path d="M196 107v24M196 229v24M123 180h24M245 180h24" fill="none" stroke="#8fe0d2" stroke-width="8" stroke-linecap="round"/>
+  <path d="M180 148h32v16h16v32h-16v16h-32v-16h-16v-32h16z" fill="#f5fffb"/>
+  <path d="M135 133a82 82 0 0 1 63-29M138 228a82 82 0 0 0 73 25" fill="none" stroke="#4cb8b0" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+  <path d="M344 82v196" stroke="#83c8c1" stroke-width="2" opacity=".55"/>
+  <text x="397" y="158" fill="#f3fffc" font-family="Arial,sans-serif" font-size="47" font-weight="700" letter-spacing="1.5">Medi<tspan fill="#8fe0d2">Vault</tspan></text>
+  <path d="M400 185h196" stroke="#8fe0d2" stroke-width="6" stroke-linecap="round"/>
+  <text x="400" y="226" fill="#b9e9e2" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2.8">PRIVATE HEALTH RECORDS</text>
+</svg>

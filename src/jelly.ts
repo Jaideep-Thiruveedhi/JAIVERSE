@@ -324,11 +324,9 @@ export function createJellyWorld(reduceMotion: boolean) {
   let bubbleTimer = 0;
   let expressionTimer = 0;
   let lastIdleBubbleAt = 0;
-  // Narration engine state: last-shown timestamp per narration key.
-  // A message may re-narrate (e.g. scrolling back up) after the cooldown,
-  // which prevents duplicates during minor scroll jitter.
-  const narrationCooldownMs = 20000;
-  const lastShownByKey = new Map<string, number>();
+  // Keep the original automatic narration flow: introduce a section before
+  // the visitor clicks BUBB, then avoid repeating the same stop on jitter.
+  const shownStops = new Set<string>();
   let bubbleVisible = false;
   let bubbleManual = false;
   let currentStop: GuideStop = stops.home;
@@ -355,13 +353,10 @@ export function createJellyWorld(reduceMotion: boolean) {
     bubbleManual = manual;
     bubble.hidden = true;
     const reveal = () => {
-      const sentenceEnd = [...stop.text.matchAll(/[.!?](?=\s|$)/g)]
-        .map((match) => (match.index ?? 0) + 1)
-        .find((end) => end >= 20 && end < 108);
-      const mobileText = sentenceEnd !== undefined
-        ? stop.text.slice(0, sentenceEnd)
-        : `${stop.text.slice(0, 102).replace(/\s+\S*$/, '')}…`;
-      message.textContent = viewport.x < 760 ? mobileText : stop.text;
+      // Preserve the full contextual message on every viewport, including
+      // mobile. The earlier experience did not replace it with a shortened
+      // version before the visitor interacted.
+      message.textContent = stop.text;
       nextLink.href = stop.link;
       nextLink.textContent = stop.linkText;
       if (stop.link.startsWith('https://')) {
@@ -374,34 +369,20 @@ export function createJellyWorld(reduceMotion: boolean) {
       bubble.hidden = false;
       bubble.classList.add('visible');
       bubbleVisible = true;
-      // Display duration adapts to message length (~340ms per word).
-      const words = stop.text.split(/\s+/).filter(Boolean).length;
-      const holdMs = reduceMotion
-        ? clamp(words * 340, 6000, 12000)
-        : clamp(words * 340, 3200, 9500);
       bubbleTimer = window.setTimeout(() => {
         bubble.classList.remove('visible');
         bubbleVisible = false;
         bubbleManual = false;
         window.setTimeout(() => { bubble.hidden = true; }, reduceMotion ? 0 : 220);
-      }, holdMs);
+      }, reduceMotion ? 7000 : 4300);
     };
     if (delay > 0) bubbleTimer = window.setTimeout(reveal, delay);
     else reveal();
   };
 
-  // Central narration trigger: dedupes by key, enforces the cooldown,
-  // cancels outdated messages, and never overlaps two messages.
+  // Automatic narration is intentionally the same path as the original
+  // section introductions; it does not wait for a click.
   const narrate = (stop: GuideStop, delay = 0) => {
-    const key = stop.key ?? stop.id;
-    currentStop = stop;
-    if (dismissedKey === stopKey(stop)) return;
-    const lastShownAt = lastShownByKey.get(key);
-    if (lastShownAt !== undefined && performance.now() - lastShownAt < narrationCooldownMs) {
-      hideBubble();
-      return;
-    }
-    lastShownByKey.set(key, performance.now());
     setBubble(stop, delay);
   };
 
@@ -417,6 +398,7 @@ export function createJellyWorld(reduceMotion: boolean) {
   let lastFrame = 0;
   let lastStop = '';
   let lastProjectCard: HTMLElement | null = null;
+  const shownProjects = new Set<HTMLElement>();
   let lastMilestone: HTMLElement | null = null;
   let lastRoleCard: HTMLElement | null = null;
   let lastExpression = '';
@@ -550,7 +532,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     vy: number;
     wobbleAmp: number;
   };
-  const bubbleMaxCount = reduceMotion ? 6 : 26;
+  const bubbleMaxCount = 0;
   const bubbleGeometryMesh = new THREE.SphereGeometry(0.5, 20, 14);
   const bubbleMaterial = new THREE.MeshPhysicalMaterial({
     color: 0x6d3fd4,
@@ -860,10 +842,9 @@ export function createJellyWorld(reduceMotion: boolean) {
       return blockerScore + characterOverlap * 2;
     });
     const best = scores.indexOf(Math.min(...scores));
-    if (compact && scores[best] > 0 && !bubbleManual) {
-      hideBubble();
-      return;
-    }
+    // Keep automatic narration visible on small screens as well. The earlier
+    // implementation always introduced BUBB's message before interaction;
+    // choose the least-obstructive placement instead of suppressing it.
     bubble.style.left = `${options[best].left}px`;
     bubble.style.top = `${options[best].top}px`;
   }
@@ -911,6 +892,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     if (!section) return null;
     const stop = stops[section.id] ?? stops.home;
     if (section.id !== lastStop) {
+      const firstVisit = !shownStops.has(section.id);
       const returning = lastStop !== '';
       lastStop = section.id;
       setExpression(section.id === 'about' || section.id === 'explore' || section.id === 'faq' || section.id === 'many-hats' || section.id === 'projects' ? 'curious' : section.id === 'journey' ? 'thinking' : 'happy');
@@ -919,7 +901,12 @@ export function createJellyWorld(reduceMotion: boolean) {
         jumpVelocity += 90 * motionScale;
       }
       hitTarget.setAttribute('aria-label', `BUBB in ${section.id === 'home' ? 'the introduction' : section.id.replace('-', ' ')}. Click or tap for a hint.`);
-      narrate(stop, reduceMotion ? 0 : 420);
+      if (firstVisit) {
+        shownStops.add(section.id);
+        setBubble(stop, reduceMotion ? 0 : 420);
+      } else {
+        hideBubble();
+      }
     }
     // One project at a time: narrate each card the first time it becomes active.
     // Selection uses the same mid-viewport band as the active-card highlight.
@@ -941,10 +928,14 @@ export function createJellyWorld(reduceMotion: boolean) {
         })[0] ?? null;
       }
       if (card && card !== lastProjectCard) {
+        const firstProject = !shownProjects.has(card);
         lastProjectCard = card;
-        setExpression('curious');
-        squashVelocity += -6 * motionScale;
-        narrate(projectStop(card), reduceMotion ? 0 : 350);
+        if (firstProject) {
+          shownProjects.add(card);
+          setExpression('curious');
+          squashVelocity += -6 * motionScale;
+          setBubble(projectStop(card), reduceMotion ? 0 : 350);
+        }
       }
     } else if (lastProjectCard) {
       lastProjectCard = null;
