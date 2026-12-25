@@ -322,6 +322,8 @@ export function createJellyWorld(reduceMotion: boolean) {
   layer.append(hitTarget, bubble);
 
   let bubbleTimer = 0;
+  let scrollEndTimer = 0;
+  let isScrolling = false;
   let expressionTimer = 0;
   let lastIdleBubbleAt = 0;
   // Keep the original automatic narration flow: introduce a section before
@@ -353,6 +355,10 @@ export function createJellyWorld(reduceMotion: boolean) {
     bubbleManual = manual;
     bubble.hidden = true;
     const reveal = () => {
+      if (isScrolling || dismissedKey === stopKey(stop)) {
+        bubble.hidden = true;
+        return;
+      }
       // Preserve the full contextual message on every viewport, including
       // mobile. The earlier experience did not replace it with a shortened
       // version before the visitor interacted.
@@ -369,13 +375,11 @@ export function createJellyWorld(reduceMotion: boolean) {
       bubble.hidden = false;
       bubble.classList.add('visible');
       bubbleVisible = true;
-      bubbleTimer = window.setTimeout(() => {
-        bubble.classList.remove('visible');
-        bubbleVisible = false;
-        bubbleManual = false;
-        window.setTimeout(() => { bubble.hidden = true; }, reduceMotion ? 0 : 220);
-      }, reduceMotion ? 7000 : 4300);
     };
+    if (isScrolling) {
+      bubble.hidden = true;
+      return;
+    }
     if (delay > 0) bubbleTimer = window.setTimeout(reveal, delay);
     else reveal();
   };
@@ -893,6 +897,7 @@ export function createJellyWorld(reduceMotion: boolean) {
     if (!section) return null;
     const stop = stops[section.id] ?? stops.home;
     if (section.id !== lastStop) {
+      currentStop = stop;
       const firstVisit = !shownStops.has(section.id);
       const returning = lastStop !== '';
       lastStop = section.id;
@@ -929,13 +934,15 @@ export function createJellyWorld(reduceMotion: boolean) {
         })[0] ?? null;
       }
       if (card && card !== lastProjectCard) {
+        const stop = projectStop(card);
+        currentStop = stop;
         const firstProject = !shownProjects.has(card);
         lastProjectCard = card;
         if (firstProject) {
           shownProjects.add(card);
           setExpression('curious');
           squashVelocity += -6 * motionScale;
-          setBubble(projectStop(card), reduceMotion ? 0 : 350);
+          setBubble(stop, reduceMotion ? 0 : 350);
         }
       }
     } else if (lastProjectCard) {
@@ -1093,6 +1100,15 @@ export function createJellyWorld(reduceMotion: boolean) {
   }, { passive: true, signal });
   window.addEventListener('scroll', () => {
     const now = performance.now();
+    isScrolling = true;
+    document.documentElement.classList.add('jelly-world-scrolling');
+    hideBubble();
+    window.clearTimeout(scrollEndTimer);
+    scrollEndTimer = window.setTimeout(() => {
+      isScrolling = false;
+      document.documentElement.classList.remove('jelly-world-scrolling');
+      setBubble(currentStop);
+    }, 260);
     const distance = window.scrollY - lastScrollY;
     const direction = Math.sign(distance);
     const dt = Math.max(16, now - lastScrollAt);
@@ -1409,6 +1425,8 @@ export function createJellyWorld(reduceMotion: boolean) {
   window.addEventListener('pagehide', () => {
     window.cancelAnimationFrame(frame);
     window.clearTimeout(bubbleTimer);
+    window.clearTimeout(scrollEndTimer);
+    document.documentElement.classList.remove('jelly-world-scrolling');
     window.clearTimeout(expressionTimer);
     cleanup.abort();
     renderer?.dispose();

@@ -209,3 +209,6 @@
 .visitorlens-project .project-info>.project-summary{font:500 12px/1.65 var(--head);color:#4b3a58;margin-bottom:11px}
 .visitorlens-project .project-info code{font:inherit;font-size:.9em;background:#f5eff9;border-radius:4px;padding:1px 4px}
 @media(max-width:760px){.work .visitorlens-visual{height:300px}.visitorlens-card-image{width:92%;height:calc(100% - 58px);object-fit:contain;object-position:center}}
+
+/* BUBB speaks after scrolling settles and stays visible until movement resumes. */
+.jelly-world-scrolling .jelly-guide-bubble{opacity:0!important;visibility:hidden!important;transform:translateY(5px) scale(.98)!important;pointer-events:none!important;transition:none!important}
