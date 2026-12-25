@@ -199,3 +199,13 @@
   .site-footer{padding-bottom:max(18px,env(safe-area-inset-bottom))}
   .jelly-guide-bubble{margin-bottom:env(safe-area-inset-bottom)}
 }
+
+/* VisitorLens uses its real public dashboard screenshot in the project stack. */
+.work .visitorlens-visual{height:430px;background:radial-gradient(ellipse at 76% 18%,#613a805c 0,transparent 38%),linear-gradient(145deg,#151126,#090812 72%,#25123b);display:flex;align-items:center;justify-content:center}
+.visitorlens-card-image{position:absolute;left:50%;top:50%;width:88%;height:calc(100% - 58px);object-fit:cover;object-position:center 20%;transform:translate(-50%,-50%);border:1px solid #a890ce42;border-radius:13px;box-shadow:0 24px 50px #05020b8c}
+.visitorlens-visual .project-label{color:#dfd3f1}
+.visitorlens-visual .visual-caption{position:absolute;left:20px;bottom:16px;z-index:2;color:#e0d1f0}
+.visitorlens-project .project-info>p{max-width:760px}
+.visitorlens-project .project-info>.project-summary{font:500 12px/1.65 var(--head);color:#4b3a58;margin-bottom:11px}
+.visitorlens-project .project-info code{font:inherit;font-size:.9em;background:#f5eff9;border-radius:4px;padding:1px 4px}
+@media(max-width:760px){.work .visitorlens-visual{height:300px}.visitorlens-card-image{width:92%;height:calc(100% - 58px);object-fit:contain;object-position:center}}

@@ -15,7 +15,7 @@ const stops: Record<string, GuideStop> = {
   about: { id: 'about', text: "This is Jaideep — a student developer who turns good questions into things people can try. He studies at Scaler School of Technology alongside the IIT Madras BS in Data Science, learning by building.", link: '#explore', linkText: "See what he's exploring ↘" },
   explore: { id: 'explore', text: "Curious by nature: product building, AI, engineering, entrepreneurship and creative thinking. Swipe through the cards — each is a direction, not a label.", link: '#many-hats', linkText: 'See how they connect ↘' },
   'many-hats': { id: 'many-hats', text: 'One builder, many hats. AI, product, engineering and venture orbit the same curiosity — press the button to bring them together.', link: '#projects', linkText: 'Visit the workshop ↘' },
-  projects: { id: 'projects', text: "Welcome to the workshop — four builds, one at a time. Keep scrolling and I'll introduce each project as it arrives.", link: '#journey', linkText: 'Follow the journey ↘' },
+  projects: { id: 'projects', text: "Welcome to the workshop — seven projects, one at a time. Keep scrolling and I'll introduce each project as it arrives.", link: '#journey', linkText: 'Follow the journey ↘' },
   journey: { id: 'journey', text: 'Every next step starts with this one. Study, build, learn, repeat — here are a few honest mile markers so far.', link: '#faq', linkText: 'A little more context ↘' },
   faq: { id: 'faq', text: 'Curious about something? A few fair questions about Jaideep and what he builds — ask away.', link: '#contact', linkText: 'Say hello ↘' },
   contact: { id: 'contact', text: 'Have an idea bubbling up? A question, a wild idea, a good conversation — this is where the next thing starts.', link: 'https://www.linkedin.com/in/jaideep-thiruveedhi-31a0232b1/', linkText: 'Connect on LinkedIn ↗' },
@@ -852,10 +852,11 @@ export function createJellyWorld(reduceMotion: boolean) {
   function projectStop(card: HTMLElement): GuideStop {
     const clean = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const title = clean(card.querySelector('h3')) || 'This project';
+    const customText = card.dataset.bubbMessage?.trim();
     const desc = clean(card.querySelector('.project-info p'));
     const note = clean(card.querySelector('.project-note'));
     const full = note ? `${title} — ${desc} ${note}` : `${title} — ${desc}`;
-    const text = full.length > 270 ? `${full.slice(0, 267)}…` : full;
+    const text = customText || (full.length > 270 ? `${full.slice(0, 267)}…` : full);
     const link = card.querySelector<HTMLAnchorElement>('.project-link');
     return {
       id: 'projects',
