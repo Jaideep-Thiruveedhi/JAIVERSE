@@ -2,6 +2,8 @@
 
 An interactive portfolio universe for Jaideep Sai Thiruveedhi. This is an original visual direction built around glossy 3D jelly characters, a purple-led palette, and small moments of interaction.
 
+**Live portfolio:** [jaiverse.onrender.com](https://jaiverse.onrender.com)
+
 ## Run locally
 
 ```bash
