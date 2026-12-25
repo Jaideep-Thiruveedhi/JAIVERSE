@@ -1100,6 +1100,9 @@ export function createJellyWorld(reduceMotion: boolean) {
   }, { passive: true, signal });
   window.addEventListener('scroll', () => {
     const now = performance.now();
+    // A fresh scroll gesture starts a new narration turn, even when the
+    // visitor dismissed the previous message at this same stop.
+    if (!isScrolling) dismissedKey = '';
     isScrolling = true;
     document.documentElement.classList.add('jelly-world-scrolling');
     hideBubble();
@@ -1108,7 +1111,7 @@ export function createJellyWorld(reduceMotion: boolean) {
       isScrolling = false;
       document.documentElement.classList.remove('jelly-world-scrolling');
       setBubble(currentStop);
-    }, 260);
+    }, 650);
     const distance = window.scrollY - lastScrollY;
     const direction = Math.sign(distance);
     const dt = Math.max(16, now - lastScrollAt);
@@ -1120,6 +1123,18 @@ export function createJellyWorld(reduceMotion: boolean) {
     lastScrollY = window.scrollY;
     lastScrollAt = now;
     lastActivityAt = now;
+  }, { passive: true, signal });
+  // Use the browser's scroll completion signal when available so BUBB waits
+  // through trackpad and smooth-scroll momentum. The longer timer above is a
+  // fallback for browsers that do not emit `scrollend`.
+  document.addEventListener('scrollend', (event) => {
+    if (event.target !== document || !isScrolling) return;
+    window.clearTimeout(scrollEndTimer);
+    scrollEndTimer = window.setTimeout(() => {
+      isScrolling = false;
+      document.documentElement.classList.remove('jelly-world-scrolling');
+      setBubble(currentStop);
+    }, 100);
   }, { passive: true, signal });
   window.addEventListener('pointerover', (event) => {
     const target = event.target instanceof Element ? event.target.closest('a,button,summary,[role="button"]') : null;
